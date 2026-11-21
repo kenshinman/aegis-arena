@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#070b14" />
+  <title>Aegis Arena</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7 5 12 12 15 7-3 12-8 12-15V7z' fill='%2312d6ff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="vitals">
+      <div class="bar shield"><div id="shieldFill"></div></div>
+      <div class="bar health"><div id="healthFill"></div></div>
+    </div>
+    <div id="matchStatus">
+      <div id="timer">8:00</div>
+      <div id="scoreLine"><span id="myKills">0</span> / <span id="scoreLimit">15</span> <span class="dim" id="leaderLine"></span></div>
+    </div>
+    <div id="roomTag"></div>
+    <div id="feed"></div>
+    <div id="crosshair" data-weapon="0"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+    <div id="dmgRing"></div>
+    <div id="medal"></div>
+    <div id="weaponPanel">
+      <div id="weaponName">VK-9 PULSE CARBINE</div>
+      <div id="ammo"><span id="ammoCount">36</span><span class="dim" id="ammoMag">/ 36</span></div>
+      <div id="ammoPips"></div>
+      <div id="reloadHint">RELOADING</div>
+      <div id="weaponSlots"><span data-slot="0">1 CARBINE</span><span data-slot="1">2 LANCER</span></div>
+    </div>
+    <div id="vignette"></div>
+    <div id="shieldFlash"></div>
+    <div id="netWarn" class="hidden">Connection unstable…</div>
+  </div>
+
+  <div id="death" class="hidden">
+    <div class="title">ELIMINATED</div>
+    <div id="deathBy"></div>
+    <div id="deathTimer"></div>
+  </div>
+
+  <div id="scoreboard" class="hidden panel">
+    <h2>SCOREBOARD <span id="sbRoom" class="dim"></span></h2>
+    <table><thead><tr><th></th><th>PLAYER</th><th>KILLS</th><th>DEATHS</th><th>PING</th></tr></thead><tbody id="sbBody"></tbody></table>
+  </div>
+
+  <div id="results" class="overlay hidden">
+    <div class="panel wide">
+      <div class="kicker">MATCH COMPLETE</div>
+      <h1 id="resultTitle">VICTORY</h1>
+      <table><thead><tr><th>#</th><th>PLAYER</th><th>KILLS</th><th>DEATHS</th></tr></thead><tbody id="resultBody"></tbody></table>
+      <div class="dim" id="resultNext">Next match in 12s</div>
+    </div>
+  </div>
+
+  <!-- Landing -->
+  <div id="landing" class="overlay">
+    <div class="panel landing">
+      <div class="logo"><svg viewBox="0 0 32 32"><path d="M16 2 4 7v8c0 7 5 12 12 15 7-3 12-8 12-15V7z"/></svg><div><h1>AEGIS<span>ARENA</span></h1><div class="kicker">Free-for-all · Skyforge</div></div></div>
+      <div id="mobileNote" class="note hidden">
+        <b>Desktop required.</b> Aegis Arena uses keyboard + mouse controls (WASD, mouse aim, pointer lock). Open this page on a computer to play.
+      </div>
+      <label for="nameInput">Display name</label>
+      <input id="nameInput" maxlength="16" placeholder="Your callsign" autocomplete="nickname" spellcheck="false" />
+      <button id="quickBtn" class="primary">QUICK PLAY</button>
+      <div class="row">
+        <button id="createBtn">CREATE ROOM</button>
+        <div class="join"><input id="codeInput" maxlength="5" placeholder="CODE" spellcheck="false" autocomplete="off" /><button id="joinBtn">JOIN</button></div>
+      </div>
+      <div id="landingError" class="error hidden"></div>
+      <div class="foot dim">2–8 players · first to 15 eliminations · 8 minute limit</div>
+    </div>
+  </div>
+
+  <div id="loading" class="overlay hidden">
+    <div class="spinner"></div>
+    <div id="loadingText">Connecting…</div>
+    <button id="loadingCancel" class="ghost hidden">Cancel</button>
+  </div>
+
+  <div id="clickToPlay" class="overlay soft hidden">
+    <div class="panel narrow center">
+      <div class="kicker" id="ctpRoom"></div>
+      <h2>CLICK TO DEPLOY</h2>
+      <div class="dim">Mouse will be captured. Press Esc for the menu.</div>
+    </div>
+  </div>
+
+  <div id="controls" class="overlay hidden">
+    <div class="panel">
+      <h2>CONTROLS</h2>
+      <div class="grid">
+        <kbd>W A S D</kbd><span>Move</span>
+        <kbd>Mouse</kbd><span>Aim</span>
+        <kbd>Left click</kbd><span>Fire</span>
+        <kbd>Space</kbd><span>Jump</span>
+        <kbd>Shift</kbd><span>Sprint (forward)</span>
+        <kbd>R</kbd><span>Reload</span>
+        <kbd>1 / 2 / Q / Wheel</kbd><span>Switch weapon</span>
+        <kbd>Tab</kbd><span>Scoreboard</span>
+        <kbd>Esc</kbd><span>Pause &amp; settings</span>
+      </div>
+      <p class="dim">Shields absorb damage and recharge after 4s out of combat. The <b>Lancer</b> shreds shields; finish with a <b>headshot</b>.</p>
+      <button id="controlsOk" class="primary">GOT IT</button>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="panel">
+      <h2>PAUSED</h2>
+      <div id="pauseRoom" class="room-code"></div>
+      <label>Mouse sensitivity <span id="sensVal"></span><input type="range" id="sens" min="0.1" max="3" step="0.05" /></label>
+      <label>Field of view <span id="fovVal"></span><input type="range" id="fov" min="70" max="110" step="1" /></label>
+      <label>Master volume <span id="volVal"></span><input type="range" id="vol" min="0" max="1" step="0.01" /></label>
+      <label class="check"><input type="checkbox" id="invertY" /> Invert mouse Y</label>
+      <button id="resumeBtn" class="primary">RESUME</button>
+      <div class="row">
+        <button id="controlsBtn">CONTROLS</button>
+        <button id="leaveBtn" class="danger">LEAVE MATCH</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="reconnect" class="overlay hidden">
+    <div class="panel narrow center">
+      <div class="spinner"></div>
+      <h2>CONNECTION LOST</h2>
+      <div id="reconnectText" class="dim">Reconnecting…</div>
+      <button id="reconnectGiveUp" class="ghost">Back to menu</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
