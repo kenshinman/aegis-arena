@@ -115,9 +115,10 @@ describe('multiplayer over WebSockets', () => {
     const roster = (await a.waitFor((m) => m.t === 'roster' && m.r.some((r) => r.id === a.id && r.kills === 1))) as Extract<ServerMsg, { t: 'roster' }>;
     expect(roster.r.find((r) => r.id === b.id)!.deaths).toBe(1);
 
-    // second kill hits the score limit (2) -> match ends with results, then restarts
+    // second kill hits the score limit (2) -> match ends with results, then restarts.
+    // A may need a full reload first, so allow up to ~10 s of firing (the loop stops as soon as the match ends).
     pa.move = newMoveState(6, 0, -26); pb.move = newMoveState(6, 0, -16);
-    for (let i = 0; i < 60 && room.match.state === 'playing'; i++) { a.input(4, BTN.FIRE, Math.PI, -0.05); await sleep(70); }
+    for (let i = 0; i < 150 && room.match.state === 'playing'; i++) { a.input(4, BTN.FIRE, Math.PI, -0.05); await sleep(70); }
     const ended = (await a.waitFor((m) => m.t === 'match' && m.m.state === 'ended')) as Extract<ServerMsg, { t: 'match' }>;
     expect(ended.m.winner).toBe(a.id);
     expect(ended.m.results![0]).toMatchObject({ id: a.id, kills: 2 });

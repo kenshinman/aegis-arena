@@ -1,3 +1,21 @@
+# dependencies and build output
 node_modules
 dist
+
+# environment files and secrets (keep .env.example)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.crt
+ngrok.yml
+.secrets*
+
+# logs and OS / editor clutter
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/
+.idea/
